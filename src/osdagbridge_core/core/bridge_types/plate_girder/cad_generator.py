@@ -968,6 +968,53 @@ class PlateGirderCADGenerator:
                 builder.Add(compound, r)
             railings = [compound]
         
+        # STEP 10a: CENTRE THE DECK SYSTEM OVER THE GIRDERS
+        #
+        # The girders (and cross bracing) are centred on Y = 0, spaced so that the
+        # overhang is equal from the OUTER edges of the full cross-section,
+        # footpath and railing included (CrossSectionLayout / BridgeConfigurationSolver).
+        # The deck slab is only carriageway + crash barriers centred on Y = 0, and a
+        # footpath is added outboard of it — on one side only for a single footpath.
+        # That leaves the full section off-centre by half a footpath strip, putting the
+        # edge girder on the other side almost at the deck edge.  Shift everything that
+        # sits on the girders so the full section is centred on Y = 0 again.  The X
+        # shift keeps the skewed footprint on the same skew line as the girders, which
+        # place themselves at x = y * tan(skew).
+        deck_half = deck_out["total_deck_width"] / 2.0
+        section_edges = [-deck_half, deck_half] + [
+            y for y_range in footpath_out["footpath_y_ranges"] for y in y_range
+        ]
+        deck_y_shift = -(min(section_edges) + max(section_edges)) / 2.0
+
+        if abs(deck_y_shift) > 1e-9:
+            deck_x_shift = (
+                deck_y_shift * math.tan(math.radians(self.skew_angle))
+                if self.skew_angle else 0.0
+            )
+
+            def _shift_deck_system(item):
+                # Shapes come back as a single shape, a list, or None.
+                if item is None:
+                    return None
+                if isinstance(item, (list, tuple)):
+                    return [_shift_deck_system(s) for s in item]
+                return _translate(item, dx=deck_x_shift, dy=deck_y_shift)
+
+            deck_out["deck_slab"] = _shift_deck_system(deck_out["deck_slab"])
+            deck_out["deck_textures"] = _shift_deck_system(deck_out["deck_textures"])
+            deck_out["carriageway_center_y"] += deck_y_shift
+            footpath_out["footpath_slabs"] = _shift_deck_system(footpath_out["footpath_slabs"])
+            footpath_out["footpath_textures"] = _shift_deck_system(footpath_out["footpath_textures"])
+            footpath_out["footpath_y_ranges"] = [
+                (y0 + deck_y_shift, y1 + deck_y_shift)
+                for y0, y1 in footpath_out["footpath_y_ranges"]
+            ]
+            crash_barriers = _shift_deck_system(crash_barriers)
+            crash_barrier_w_beams = _shift_deck_system(crash_barrier_w_beams)
+            median_barriers = _shift_deck_system(median_barriers)
+            median_w_beams = _shift_deck_system(median_w_beams)
+            railings = _shift_deck_system(railings)
+
         supports = supports_tri + supports_cyl
 
         # RETURN ALL GENERATED COMPONENTS
