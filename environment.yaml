@@ -18,7 +18,6 @@ dependencies:
   - shapely
   - xarray
   - ifcopenshell
-  - plotly
   - pytest>=6.2.2
   - pip:
       - openseespy>=3.2.2.6

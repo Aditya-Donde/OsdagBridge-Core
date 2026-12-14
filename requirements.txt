@@ -10,6 +10,5 @@ xarray
 openseespy>=3.2.2.6
 opsvis>=1.0
 ifcopenshell
-plotly
 --find-links ./vendor
 opensees-analyzer==1.0.0

@@ -38,7 +38,6 @@ requirements:
     - shapely
     - xarray
     - ifcopenshell
-    - plotly
     - numba >=0.68.1
     - openseespy >=3.7.0.3,<3.9
 
